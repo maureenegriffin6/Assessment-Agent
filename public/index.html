@@ -39,7 +39,15 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}
 td,th{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
 .wrap{overflow-x:auto}
 li{margin:4px 0}
+main.wide{max-width:1040px}
+.lay{display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:start}
+.side{position:sticky;top:calc(16px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:4px}
+.navi{display:flex;justify-content:space-between;gap:8px;text-align:left;font:inherit;color:var(--tx);background:transparent;border:1px solid transparent;border-radius:8px;padding:8px 10px;cursor:pointer}
+.navi:hover{background:var(--card)}.navi.on{background:var(--card);border-color:var(--ac);font-weight:600}
+.navi .c{color:var(--mu);font-size:.8rem;white-space:nowrap}.navi.ok .c{color:var(--ok)}
+@media (max-width:720px){.lay{grid-template-columns:1fr;gap:12px}.side{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}.navi{white-space:nowrap}}
 .own input{min-width:110px}.own td,.own th{padding:4px}
+.fl{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--bd)}
 </style>
 </head>
 <body>
@@ -110,9 +118,17 @@ const CO={t:'Company information',q:[
 ['t','Primary contact name and email']]};
 const BO={t:'Beneficial owners',q:[
 ['o','List every individual or entity with a direct or indirect ownership interest of 10% or more, including ultimate beneficial owners.']]};
-T.forEach(t=>t.s.unshift(CO,BO));
+const UP={t:'Supporting documents',q:[['u','Upload supporting documents, for example registration certificate, ownership chart, policies or audit reports.']]};
+T.forEach(t=>t.s.unshift(UP,CO,BO));
+const DB=()=>new Promise((res,rej)=>{const r=indexedDB.open('qa-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const fop=async(mode,fn)=>{const d=await DB();return new Promise((res,rej)=>{const t=d.transaction('f',mode);const rq=fn(t.objectStore('f'));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error)})};
+const fput=(id,b)=>fop('readwrite',s=>s.put(b,id));
+const fget=id=>fop('readonly',s=>s.get(id));
+const fdel=id=>fop('readwrite',s=>s.delete(id));
+function uploadHtml(k,v){const l=Array.isArray(v)?v:[];
+ return '<div>'+l.map(f=>`<div class="fl"><span>${esc(f.name)} <span class="tag">${Math.max(1,Math.round(f.size/1024))} KB</span></span><span><button class="b g" data-act="dlfile" data-id="${f.id}" data-name="${esc(f.name)}">Download</button> <button class="b g" data-act="delfile" data-k="${k}" data-id="${f.id}">Remove</button></span></div>`).join('')+`<input type="file" multiple data-up="${k}" style="margin-top:10px"><div class="tag" data-msg="${k}" style="margin-top:6px">Max 10 MB per file. Files are kept in this browser only and are not sent anywhere.</div></div>`;}
 let keep=false;
-const fmt=v=>Array.isArray(v)?v.filter(o=>o&&(o.name||o.pct)).map(o=>[o.name,o.country,o.nat,(o.pct||'')+'%'].join(' / ')).join('; '):v;
+const fmt=v=>Array.isArray(v)?v.filter(o=>o&&(o.name||o.pct)).map(o=>o.id?o.name:[o.name,o.country,o.nat,(o.pct||'')+'%'].join(' / ')).join('; '):v;
 function ownersHtml(k,v){const l=Array.isArray(v)&&v.length?v:[{}];
  const tot=Math.round(l.reduce((a,o)=>a+(parseFloat(o.pct)||0),0)*100)/100;
  return `<div class="wrap"><table class="own"><tr><th>Name</th><th>Country</th><th>Nationality</th><th>Own. %</th><th></th></tr>`+l.map((o,i)=>'<tr>'+[['name','text'],['country','text'],['nat','text'],['pct','number']].map(([f,ty])=>`<td><input class="f" type="${ty}" ${ty==='number'?'min="0" max="100" step="any" ':''}data-o="${k}" data-i="${i}" data-f="${f}" value="${esc(o[f]||'')}"></td>`).join('')+`<td><button class="b g" data-act="delowner" data-k="${k}" data-i="${i}" aria-label="Remove owner">✕</button></td></tr>`).join('')+`</table></div><div class="row" style="margin-top:10px"><button class="b g" data-act="addowner" data-k="${k}">+ Add owner</button><span class="mu">Total disclosed: <b data-tot="${k}">${tot}</b>%</span></div>`;}
@@ -127,7 +143,8 @@ const key=(si,qi)=>S.t+'.'+si+'.'+qi;
 function qHtml(q,si,qi){
   const k=key(si,qi),v=S.a[k]??'',[ty,tx,op]=q;
   let c='';
-  if(ty==='o')c=ownersHtml(k,v);
+  if(ty==='u')c=uploadHtml(k,v);
+  else if(ty==='o')c=ownersHtml(k,v);
   else if(ty==='c'||ty==='r'||ty==='s'){
     const o=ty==='s'?op:ty==='r'?['Yes','No','Unsure','N/A']:C;
     c='<div class="opts">'+o.map(x=>`<label><input type="radio" name="${k}" data-k="${k}" value="${esc(x)}" ${v===x?'checked':''}>${esc(x)}</label>`).join('')+'</div>';
@@ -154,15 +171,18 @@ function home(){
   <div class="grid">${T.map(t=>{const n=t.s.reduce((a,s)=>a+s.q.length,0);return `<button class="card tpl" data-pick="${t.id}"><span style="font-size:1.6rem">${t.icon}</span><b>${t.title}</b><span class="mu">${t.desc}</span><div class="tag" style="margin-top:8px">${n} questions · ${t.s.length} sections</div></button>`}).join('')}</div>`;
 }
 
+function navHtml(t,si){return t.s.map((s,i)=>{const m=s.q.length,a=s.q.filter((q,qi)=>{const v=S.a[key(i,qi)];return Array.isArray(v)?v.some(x=>x&&(x.name||x.pct||x.id)):v!==undefined&&v!==''}).length;
+  return `<button class="navi${i===si?' on':''}${a===m?' ok':''}" data-act="goto" data-i="${i}"${i===si?' aria-current="step"':''}><span>${i+1}. ${esc(s.t)}</span><span class="c">${a===m?'✓':a+'/'+m}</span></button>`}).join('')}
 function form(){
   const t=tpl(),s=t.s[S.step],si=S.step,n=t.s.length;
   $.innerHTML=`<button class="b g" data-act="home">← Templates</button>
-  <h1 style="margin-top:14px">${t.icon} ${t.title}</h1>
+  <h1 style="margin:14px 0">${t.icon} ${t.title}</h1>
+  <div class="lay"><nav class="side" aria-label="Sections">${navHtml(t,si)}</nav><div class="cnt">
   <div class="mu">Section ${si+1} of ${n}: ${s.t}</div>
   <div class="bar"><i style="width:${(si+1)/n*100}%"></i></div>
   <div class="card">${s.q.map((q,qi)=>qHtml(q,si,qi)).join('')}</div>
   <div class="row"><button class="b g" data-act="prev" ${si?'':'disabled style="opacity:.4"'}>Back</button>
-  <button class="b" data-act="next">${si===n-1?'Finish and score':'Next'}</button></div>`;
+  <button class="b" data-act="next">${si===n-1?'Finish and score':'Next'}</button></div></div></div>`;
   if(!keep)window.scrollTo(0,0);keep=false;
 }
 
@@ -182,7 +202,7 @@ function results(){
   window.scrollTo(0,0);
 }
 
-function view(){if(!S.t)home();else if(S.done)results();else form();}
+function view(){$.className=S.t&&!S.done?'wide':'';if(!S.t)home();else if(S.done)results();else form();}
 
 function download(name,text,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
@@ -193,14 +213,25 @@ $.addEventListener('input',e=>{const d=e.target.dataset;
   if(d.o){const l=S.a[d.o]=Array.isArray(S.a[d.o])&&S.a[d.o].length?S.a[d.o]:[{}];(l[+d.i]=l[+d.i]||{})[d.f]=e.target.value;
     const t=document.querySelector('[data-tot="'+d.o+'"]');if(t)t.textContent=Math.round(l.reduce((a,o)=>a+(parseFloat(o.pct)||0),0)*100)/100;save();return;}
   const k=d.k;if(k){S.a[k]=e.target.value;save();}});
+$.addEventListener('change',async e=>{const k=e.target.dataset.up;if(!k)return;
+  const l=Array.isArray(S.a[k])?S.a[k].slice():[];const bad=[];
+  for(const f of e.target.files){
+    if(f.size>10485760){bad.push(f.name+' is over 10 MB');continue;}
+    try{const id=Date.now()+'-'+Math.random().toString(36).slice(2);await fput(id,f);l.push({id,name:f.name,size:f.size,type:f.type});}
+    catch(x){bad.push(f.name+' could not be stored in this browser');}}
+  S.a[k]=l;save();keep=true;view();
+  const m=document.querySelector('[data-msg="'+k+'"]');if(m&&bad.length)m.textContent=bad.join('; ');});
 $.addEventListener('click',e=>{
   const p=e.target.closest('[data-pick]');
   if(p){S.t=p.dataset.pick;S.step=0;S.done=false;save();return view();}
   const a=e.target.closest('[data-act]');if(!a)return;
   const act=a.dataset.act,t=tpl();
+  if(act==='dlfile'){fget(a.dataset.id).then(b=>{if(b)download(a.dataset.name,b,b.type||'application/octet-stream')});return;}
+  if(act==='delfile'){const k=a.dataset.k;S.a[k]=(S.a[k]||[]).filter(x=>x.id!==a.dataset.id);fdel(a.dataset.id).catch(()=>{});keep=true;save();return view();}
   if(act==='addowner'||act==='delowner'){const k=a.dataset.k,l=Array.isArray(S.a[k])&&S.a[k].length?S.a[k]:[{}];
     if(act==='addowner')l.push({});else l.splice(+a.dataset.i,1);S.a[k]=l.length?l:[{}];keep=true;save();return view();}
   if(act==='home'){S.t=null;S.done=false;}
+  if(act==='goto')S.step=+a.dataset.i;
   if(act==='prev'&&S.step>0)S.step--;
   if(act==='next'){if(S.step<t.s.length-1)S.step++;else S.done=true;}
   if(act==='edit'){S.done=false;S.step=0;}
