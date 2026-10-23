@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Compliance Questionnaires</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b2430;--mu:#5d6b7c;--bd:#dde2e9;--ac:#1f5fd1;--acx:#fff;--ok:#1d8a4e;--wa:#b7791f;--bad:#c53030;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--card:#1b222b;--tx:#e8ecf1;--mu:#93a1b3;--bd:#2d3744;--ac:#5b93f0;--acx:#0d1520;--ok:#4cc58a;--wa:#e0aa4d;--bad:#f07a7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161c;--card:#1b222b;--tx:#e8ecf1;--mu:#93a1b3;--bd:#2d3744;--ac:#5b93f0;--acx:#0d1520;--ok:#4cc58a;--wa:#e0aa4d;--bad:#f07a7a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:820px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.6rem;margin:0 0 4px}h2{font-size:1.15rem;margin:0 0 12px}
+.mu{color:var(--mu)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px}
+.tpl{cursor:pointer;text-align:left;font:inherit;color:inherit;transition:border-color .15s}
+.tpl:hover{border-color:var(--ac)}
+.tpl b{display:block;font-size:1.05rem;margin:6px 0}
+.tag{font-size:.75rem;color:var(--mu)}
+button.b{background:var(--ac);color:var(--acx);border:0;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:10px 0 18px}
+.bar i{display:block;height:100%;background:var(--ac);transition:width .2s}
+.q{padding:12px 0;border-top:1px solid var(--bd)}
+.q:first-of-type{border-top:0}
+.q p{margin:0 0 8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{border:1px solid var(--bd);border-radius:8px;padding:6px 14px;cursor:pointer;font-size:.95rem}
+.opts input{position:absolute;opacity:0;pointer-events:none}
+.opts label:has(input:checked){background:var(--ac);color:var(--acx);border-color:var(--ac)}
+input.f,select.f,textarea.f{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:20px}
+.score{font-size:2.2rem;font-weight:700}
+.low{color:var(--ok)}.medium{color:var(--wa)}.high{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+td,th{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+.wrap{overflow-x:auto}
+li{margin:4px 0}
+.own input{min-width:110px}.own td,.own th{padding:4px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const C=['Yes','Partial','No','N/A'];
+const T=[
+{id:'abac',icon:'⚖️',title:'ABAC risk',desc:'Anti-bribery and anti-corruption controls, third-party exposure and governance.',s:[
+{t:'Governance',q:[
+['c','Does the company have a written anti-bribery and anti-corruption policy approved by the board?'],
+['c','Is a senior person formally responsible for ABAC compliance, with access to the board?'],
+['c','Is there a documented ABAC risk assessment, refreshed at least annually?']]},
+{t:'Third parties and transactions',q:[
+['c','Is risk-based due diligence performed on agents, intermediaries and distributors before onboarding?'],
+['c','Do third-party contracts include ABAC clauses and audit rights?'],
+['c','Is there a gifts, hospitality and donations register with approval thresholds?'],
+['c','Are facilitation payments prohibited and is this communicated to staff?'],
+['r','Do you interact with government officials or state-owned entities in the course of business?'],
+['s','In which risk band do most of your operating countries sit (e.g. by CPI score)?',['Low risk','Medium risk','High risk','Mixed']]]},
+{t:'Controls and response',q:[
+['c','Do employees receive ABAC training on joining and at least annually?'],
+['c','Is there a confidential whistleblowing channel with non-retaliation protection?'],
+['c','Do accounting controls prevent off-book accounts and mis-described payments?'],
+['c','Is there a defined process for investigating and remediating suspected breaches?'],
+['t','Describe any ABAC incidents, investigations or enforcement actions in the last 5 years.']]}]},
+{id:'esg',icon:'🌍',title:'Supply chain and ESG risk',desc:'Supplier oversight, human rights, environmental performance and traceability.',s:[
+{t:'Supply chain visibility',q:[
+['c','Have you mapped your tier-1 suppliers and the country of origin for key inputs?'],
+['c','Have you mapped sub-tier suppliers for critical or high-risk materials?'],
+['s','How concentrated is your supply base for critical inputs?',['Highly diversified','Some single-source items','Mostly single-source']],
+['n','Number of active tier-1 suppliers']]},
+{t:'Social and human rights',q:[
+['c','Do suppliers sign a code of conduct covering forced labour, child labour and working conditions?'],
+['c','Is human rights due diligence carried out and documented?'],
+['c','Are supplier audits (own or third-party) performed on a risk-based schedule?'],
+['c','Is there a grievance mechanism open to workers in the supply chain?'],
+['c','Do you screen for conflict minerals and other high-risk raw materials?']]},
+{t:'Environment and governance',q:[
+['c','Do you measure and report Scope 1 and 2 greenhouse gas emissions?'],
+['c','Do you track Scope 3 emissions for the supply chain?'],
+['c','Is there an environmental management system (e.g. ISO 14001 or equivalent)?'],
+['c','Does the board oversee ESG and supply chain risk?'],
+['t','Describe your three most significant ESG or supply chain risks and how they are mitigated.']]}]},
+{id:'bis',icon:'🏢',title:'Company data and BIS 50% rule',desc:'Corporate profile, ownership transparency and BIS Affiliates Rule screening.',s:[
+{t:'Ownership and listed-party exposure',q:[
+['c','Have all direct and indirect owners of 25% or more been identified and documented?'],
+['c','Is ultimate beneficial ownership verified against independent records?'],
+['r','Is any direct or indirect owner on the BIS Entity List, Military End User list or similar restricted list?'],
+['r','Do one or more listed parties own, individually or in aggregate, 50% or more of the company?'],
+['r','Do you have customers, distributors or subsidiaries that may be 50%+ owned by listed parties?'],
+['c','Is ownership of counterparties re-screened when lists or ownership change?']]},
+{t:'Export controls programme',q:[
+['c','Do you classify items, software and technology (e.g. ECCN) before export?'],
+['c','Are customers and end users screened against restricted party lists before each transaction?'],
+['c','Do you hold the licences needed for controlled exports and track licence conditions?'],
+['c','Are export records retained for the required period (generally five years)?'],
+['c','Do staff receive export control training?'],
+['t','Add notes or supporting document references.']]}]}];
+
+const CO={t:'Company information',q:[
+['t','Legal entity name'],['t','Trading name(s), if different'],
+['t','Registered address'],['t','Head office or trading address, if different'],
+['t','Company registration number'],['t','Country of incorporation'],
+['t','Tax or VAT number'],['t','D-U-N-S number (9 digits)'],
+['t','LEI (Legal Entity Identifier), if held'],
+['t','Parent company name and D-U-N-S number, if any'],
+['n','Year established'],['n','Number of employees'],
+['t','Primary contact name and email']]};
+const BO={t:'Beneficial owners',q:[
+['o','List every individual or entity with a direct or indirect ownership interest of 10% or more, including ultimate beneficial owners.']]};
+T.forEach(t=>t.s.unshift(CO,BO));
+let keep=false;
+const fmt=v=>Array.isArray(v)?v.filter(o=>o&&(o.name||o.pct)).map(o=>[o.name,o.country,o.nat,(o.pct||'')+'%'].join(' / ')).join('; '):v;
+function ownersHtml(k,v){const l=Array.isArray(v)&&v.length?v:[{}];
+ const tot=Math.round(l.reduce((a,o)=>a+(parseFloat(o.pct)||0),0)*100)/100;
+ return `<div class="wrap"><table class="own"><tr><th>Name</th><th>Country</th><th>Nationality</th><th>Own. %</th><th></th></tr>`+l.map((o,i)=>'<tr>'+[['name','text'],['country','text'],['nat','text'],['pct','number']].map(([f,ty])=>`<td><input class="f" type="${ty}" ${ty==='number'?'min="0" max="100" step="any" ':''}data-o="${k}" data-i="${i}" data-f="${f}" value="${esc(o[f]||'')}"></td>`).join('')+`<td><button class="b g" data-act="delowner" data-k="${k}" data-i="${i}" aria-label="Remove owner">✕</button></td></tr>`).join('')+`</table></div><div class="row" style="margin-top:10px"><button class="b g" data-act="addowner" data-k="${k}">+ Add owner</button><span class="mu">Total disclosed: <b data-tot="${k}">${tot}</b>%</span></div>`;}
+let S={t:null,a:{},done:false,step:0};
+try{const r=localStorage.getItem('qa-v1');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem('qa-v1',JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=document.getElementById('app');
+const tpl=()=>T.find(x=>x.id===S.t);
+const key=(si,qi)=>S.t+'.'+si+'.'+qi;
+
+function qHtml(q,si,qi){
+  const k=key(si,qi),v=S.a[k]??'',[ty,tx,op]=q;
+  let c='';
+  if(ty==='o')c=ownersHtml(k,v);
+  else if(ty==='c'||ty==='r'||ty==='s'){
+    const o=ty==='s'?op:ty==='r'?['Yes','No','Unsure','N/A']:C;
+    c='<div class="opts">'+o.map(x=>`<label><input type="radio" name="${k}" data-k="${k}" value="${esc(x)}" ${v===x?'checked':''}>${esc(x)}</label>`).join('')+'</div>';
+  }else if(ty==='n')c=`<input class="f" type="number" data-k="${k}" value="${esc(v)}">`;
+  else c=ty==='t'&&tx.length<70?`<input class="f" data-k="${k}" value="${esc(v)}">`:`<textarea class="f" rows="3" data-k="${k}">${esc(v)}</textarea>`;
+  return `<div class="q"><p>${esc(tx)}</p>${c}</div>`;
+}
+
+function score(t){
+  let tot=0,max=0,gaps=[],secs=[];
+  t.s.forEach((s,si)=>{let st=0,sm=0;
+    s.q.forEach((q,qi)=>{const v=S.a[key(si,qi)];if(!v||v==='N/A')return;
+      let p=null;
+      if(q[0]==='c')p={Yes:0,Partial:1,No:2}[v];
+      if(q[0]==='r')p={Yes:2,Unsure:1,No:0}[v];
+      if(p==null)return;st+=p;sm+=2;
+      if(p>0)gaps.push({s:s.t,q:q[1],v,p});});
+    tot+=st;max+=sm;secs.push([s.t,sm?Math.round(100*(1-st/sm)):null]);});
+  return{pct:max?Math.round(100*(1-tot/max)):null,gaps:gaps.sort((a,b)=>b.p-a.p),secs};
+}
+
+function home(){
+  $.innerHTML=`<h1>Compliance questionnaires</h1><p class="mu">Choose a template to start. Your answers are saved in this browser as you go.</p>
+  <div class="grid">${T.map(t=>{const n=t.s.reduce((a,s)=>a+s.q.length,0);return `<button class="card tpl" data-pick="${t.id}"><span style="font-size:1.6rem">${t.icon}</span><b>${t.title}</b><span class="mu">${t.desc}</span><div class="tag" style="margin-top:8px">${n} questions · ${t.s.length} sections</div></button>`}).join('')}</div>`;
+}
+
+function form(){
+  const t=tpl(),s=t.s[S.step],si=S.step,n=t.s.length;
+  $.innerHTML=`<button class="b g" data-act="home">← Templates</button>
+  <h1 style="margin-top:14px">${t.icon} ${t.title}</h1>
+  <div class="mu">Section ${si+1} of ${n}: ${s.t}</div>
+  <div class="bar"><i style="width:${(si+1)/n*100}%"></i></div>
+  <div class="card">${s.q.map((q,qi)=>qHtml(q,si,qi)).join('')}</div>
+  <div class="row"><button class="b g" data-act="prev" ${si?'':'disabled style="opacity:.4"'}>Back</button>
+  <button class="b" data-act="next">${si===n-1?'Finish and score':'Next'}</button></div>`;
+  if(!keep)window.scrollTo(0,0);keep=false;
+}
+
+function results(){
+  const t=tpl(),r=score(t);
+  const lvl=r.pct==null?'':r.pct>=80?'low':r.pct>=55?'medium':'high';
+  const lab={low:'Low risk',medium:'Medium risk',high:'High risk'}[lvl]||'Not enough scored answers';
+  $.innerHTML=`<button class="b g" data-act="edit">← Edit answers</button>
+  <h1 style="margin-top:14px">${t.icon} ${t.title}: results</h1>
+  <div class="card"><div class="score ${lvl}">${r.pct==null?'–':r.pct+'%'}</div><div class="${lvl}"><b>${lab}</b></div>
+  <p class="mu">Score is the share of scored controls in place (Yes = full, Partial = half, No = none; for flag questions, Yes counts as a red flag). N/A and unanswered items are excluded.</p></div>
+  <h2 style="margin-top:20px">By section</h2><div class="card wrap"><table>${r.secs.map(x=>`<tr><td>${esc(x[0])}</td><td>${x[1]==null?'–':x[1]+'%'}</td></tr>`).join('')}</table></div>
+  <h2 style="margin-top:20px">Gaps and flags (${r.gaps.length})</h2>
+  <div class="card">${r.gaps.length?'<ul>'+r.gaps.map(g=>`<li>${esc(g.q)} <span class="tag">(${esc(g.s)} · ${esc(g.v)})</span></li>`).join('')+'</ul>':'<span class="mu">No gaps identified.</span>'}</div>
+  <div class="row"><div><button class="b" data-act="json">Export JSON</button> <button class="b g" data-act="csv">Export CSV</button> <button class="b g" data-act="print">Print</button></div>
+  <button class="b g" data-act="reset">Clear this questionnaire</button></div>`;
+  window.scrollTo(0,0);
+}
+
+function view(){if(!S.t)home();else if(S.done)results();else form();}
+
+function download(name,text,type){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+}
+
+$.addEventListener('input',e=>{const d=e.target.dataset;
+  if(d.o){const l=S.a[d.o]=Array.isArray(S.a[d.o])&&S.a[d.o].length?S.a[d.o]:[{}];(l[+d.i]=l[+d.i]||{})[d.f]=e.target.value;
+    const t=document.querySelector('[data-tot="'+d.o+'"]');if(t)t.textContent=Math.round(l.reduce((a,o)=>a+(parseFloat(o.pct)||0),0)*100)/100;save();return;}
+  const k=d.k;if(k){S.a[k]=e.target.value;save();}});
+$.addEventListener('click',e=>{
+  const p=e.target.closest('[data-pick]');
+  if(p){S.t=p.dataset.pick;S.step=0;S.done=false;save();return view();}
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const act=a.dataset.act,t=tpl();
+  if(act==='addowner'||act==='delowner'){const k=a.dataset.k,l=Array.isArray(S.a[k])&&S.a[k].length?S.a[k]:[{}];
+    if(act==='addowner')l.push({});else l.splice(+a.dataset.i,1);S.a[k]=l.length?l:[{}];keep=true;save();return view();}
+  if(act==='home'){S.t=null;S.done=false;}
+  if(act==='prev'&&S.step>0)S.step--;
+  if(act==='next'){if(S.step<t.s.length-1)S.step++;else S.done=true;}
+  if(act==='edit'){S.done=false;S.step=0;}
+  if(act==='reset'&&confirm('Clear all answers for this questionnaire?')){Object.keys(S.a).forEach(k=>{if(k.startsWith(S.t+'.'))delete S.a[k]});S.done=false;S.step=0;}
+  if(act==='print')return window.print();
+  if(act==='json'){const r=score(t);download(t.id+'-responses.json',JSON.stringify({template:t.title,date:new Date().toISOString(),score:r.pct,answers:t.s.map((s,si)=>({section:s.t,items:s.q.map((q,qi)=>({question:q[1],answer:S.a[key(si,qi)]??''}))}))},null,2),'application/json');return;}
+  if(act==='csv'){const rows=[['Section','Question','Answer']];t.s.forEach((s,si)=>s.q.forEach((q,qi)=>rows.push([s.t,q[1],fmt(S.a[key(si,qi)])??''])));
+    download(t.id+'-responses.csv',rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv');return;}
+  save();view();
+});
+view();
+</script>
+</body>
+</html>
