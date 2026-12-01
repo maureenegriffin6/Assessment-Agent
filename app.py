@@ -3,6 +3,16 @@ from ingest import read_file
 from agent import start_question, resume
 
 st.title("Questionnaire Assistant")
+
+# --- password gate ---
+if not st.session_state.get("authed"):
+    pw = st.text_input("Password", type="password")
+    if pw and pw == st.secrets["APP_PASSWORD"]:
+        st.session_state["authed"] = True
+        st.rerun()
+    st.stop()
+# --- end password gate ---
+
 ss = st.session_state
 for key, default in [("answers", {}), ("paused", None), ("queue", []),
                      ("prefs", []), ("doc", "")]:
@@ -35,16 +45,4 @@ if ss.paused:
     st.warning(f"**{p['question']}**\n\n{p['options']['reason']}")
     labels = [f"{o['label']}  —  {o.get('evidence', '')}" for o in p["options"]["options"]]
     choice = st.radio("Pick one:", labels + ["Other / none of these"])
-    if st.button("Confirm selection"):
-        ss.prefs.append({"question": p["question"], "selected": choice})
-        ss.paused = None
-        with st.spinner("Working..."):
-            handle(p["question"], resume(p, choice))
-            process()
-        st.rerun()
-
-for q, a in ss.answers.items():
-    st.markdown(f"**{q}**")
-    st.write(a["answer"] if a["status"] == "answered" else "_Not found in document_")
-    for e in a.get("evidence", []):
-        st.caption(e)
+    if
